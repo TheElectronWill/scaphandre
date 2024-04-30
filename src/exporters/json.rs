@@ -305,11 +305,11 @@ impl JsonExporter {
         let socket_metrics_res = metrics_iter.find(|x| x.name == "scaph_socket_power_microwatts");
         //TODO: fix for multiple sockets
         let mut host_report: Option<Host> = None;
-        let disks = self.gen_disks_report(
-            &metrics_iter
-                .filter(|x| x.name.starts_with("scaph_host_disk_"))
-                .collect(),
-        );
+        // let disks = self.gen_disks_report(
+        //     &metrics_iter
+        //         .filter(|x| x.name.starts_with("scaph_host_disk_"))
+        //         .collect(),
+        // );
         if let Some(host_metric) = &metrics
             .iter()
             .find(|x| x.name == "scaph_host_power_microwatts")
@@ -328,133 +328,133 @@ impl JsonExporter {
             // TODO in that case, no report is written, thus I think we should return here (?)
         };
 
-        if let Some(host) = &mut host_report {
-            host.components.disks = Some(disks);
-        }
+        // if let Some(host) = &mut host_report {
+        //     host.components.disks = Some(disks);
+        // }
 
-        let max_top = self.max_top_consumers;
-        let consumers: Vec<(IProcess, f64)> = if let Some(regex_filter) = &self.process_regex {
-            debug!("Processes filtered by '{}':", regex_filter.as_str());
-            self.metric_generator
-                .topology
-                .proc_tracker
-                .get_filtered_processes(regex_filter)
-        } else if let Some(regex_filter) = &self.container_regex {
-            debug!("Processes filtered by '{}':", regex_filter.as_str());
-            #[cfg(feature = "containers")]
-            {
-                self.metric_generator
-                    .get_processes_filtered_by_container_name(regex_filter)
-            }
+        // let max_top = self.max_top_consumers;
+        // let consumers: Vec<(IProcess, f64)> = if let Some(regex_filter) = &self.process_regex {
+        //     debug!("Processes filtered by '{}':", regex_filter.as_str());
+        //     self.metric_generator
+        //         .topology
+        //         .proc_tracker
+        //         .get_filtered_processes(regex_filter)
+        // } else if let Some(regex_filter) = &self.container_regex {
+        //     debug!("Processes filtered by '{}':", regex_filter.as_str());
+        //     #[cfg(feature = "containers")]
+        //     {
+        //         self.metric_generator
+        //             .get_processes_filtered_by_container_name(regex_filter)
+        //     }
 
-            #[cfg(not(feature = "containers"))]
-            {
-                self.metric_generator
-                    .topology
-                    .proc_tracker
-                    .get_top_consumers(max_top)
-            }
-        } else {
-            self.metric_generator
-                .topology
-                .proc_tracker
-                .get_top_consumers(max_top)
-        };
+        //     #[cfg(not(feature = "containers"))]
+        //     {
+        //         self.metric_generator
+        //             .topology
+        //             .proc_tracker
+        //             .get_top_consumers(max_top)
+        //     }
+        // } else {
+        //     self.metric_generator
+        //         .topology
+        //         .proc_tracker
+        //         .get_top_consumers(max_top)
+        // };
 
-        let mut top_consumers = consumers
-            .iter()
-            .filter_map(|(process, _value)| {
-                metrics
-                    .iter()
-                    .find(|x| {
-                        x.name == "scaph_process_power_consumption_microwatts"
-                            && &process.pid.to_string() == x.attributes.get("pid").unwrap()
-                    })
-                    .map(|metric| Consumer {
-                        exe: PathBuf::from(metric.attributes.get("exe").unwrap()),
-                        cmdline: metric.attributes.get("cmdline").unwrap().clone(),
-                        pid: process.pid.to_string().parse::<i32>().unwrap(),
-                        consumption: format!("{}", metric.metric_value).parse::<f32>().unwrap(),
-                        resources_usage: None,
-                        timestamp: metric.timestamp.as_secs_f64(),
-                        container: if self.watch_containers {
-                            metric
-                                .attributes
-                                .get("container_id")
-                                .map(|container_id| Container {
-                                    id: String::from(container_id),
-                                    name: String::from(
-                                        metric
-                                            .attributes
-                                            .get("container_names")
-                                            .unwrap_or(&String::from("unknown")),
-                                    ),
-                                    runtime: String::from(
-                                        metric
-                                            .attributes
-                                            .get("container_runtime")
-                                            .unwrap_or(&String::from("unknown")),
-                                    ),
-                                    scheduler: String::from(
-                                        metric
-                                            .attributes
-                                            .get("container_scheduler")
-                                            .unwrap_or(&String::from("unknown")),
-                                    ),
-                                })
-                        } else {
-                            None
-                        },
-                    })
-            })
-            .collect::<Vec<_>>();
+        // let mut top_consumers = consumers
+        //     .iter()
+        //     .filter_map(|(process, _value)| {
+        //         metrics
+        //             .iter()
+        //             .find(|x| {
+        //                 x.name == "scaph_process_power_consumption_microwatts"
+        //                     && &process.pid.to_string() == x.attributes.get("pid").unwrap()
+        //             })
+        //             .map(|metric| Consumer {
+        //                 exe: PathBuf::from(metric.attributes.get("exe").unwrap()),
+        //                 cmdline: metric.attributes.get("cmdline").unwrap().clone(),
+        //                 pid: process.pid.to_string().parse::<i32>().unwrap(),
+        //                 consumption: format!("{}", metric.metric_value).parse::<f32>().unwrap(),
+        //                 resources_usage: None,
+        //                 timestamp: metric.timestamp.as_secs_f64(),
+        //                 container: if self.watch_containers {
+        //                     metric
+        //                         .attributes
+        //                         .get("container_id")
+        //                         .map(|container_id| Container {
+        //                             id: String::from(container_id),
+        //                             name: String::from(
+        //                                 metric
+        //                                     .attributes
+        //                                     .get("container_names")
+        //                                     .unwrap_or(&String::from("unknown")),
+        //                             ),
+        //                             runtime: String::from(
+        //                                 metric
+        //                                     .attributes
+        //                                     .get("container_runtime")
+        //                                     .unwrap_or(&String::from("unknown")),
+        //                             ),
+        //                             scheduler: String::from(
+        //                                 metric
+        //                                     .attributes
+        //                                     .get("container_scheduler")
+        //                                     .unwrap_or(&String::from("unknown")),
+        //                             ),
+        //                         })
+        //                 } else {
+        //                     None
+        //                 },
+        //             })
+        //     })
+        //     .collect::<Vec<_>>();
 
-        if self.monitor_resources {
-            for c in top_consumers.iter_mut() {
-                let mut res = ResourcesUsage {
-                    cpu_usage: String::from("0"),
-                    cpu_usage_unit: String::from("%"),
-                    disk_usage_read: String::from("0"),
-                    disk_usage_read_unit: String::from("Bytes"),
-                    disk_usage_write: String::from("0"),
-                    disk_usage_write_unit: String::from("Bytes"),
-                    memory_usage: String::from("0"),
-                    memory_usage_unit: String::from("Bytes"),
-                    memory_virtual_usage: String::from("0"),
-                    memory_virtual_usage_unit: String::from("Bytes"),
-                };
-                let mut metrics = metrics.iter().filter(|x| {
-                    x.name.starts_with("scaph_process_")
-                        && x.attributes.get("pid").unwrap() == &c.pid.to_string()
-                });
-                if let Some(cpu_usage_metric) =
-                    metrics.find(|y| y.name == "scaph_process_cpu_usage_percentage")
-                {
-                    res.cpu_usage = cpu_usage_metric.metric_value.to_string();
-                }
-                if let Some(mem_usage_metric) =
-                    metrics.find(|y| y.name == "scaph_process_memory_bytes")
-                {
-                    res.memory_usage = mem_usage_metric.metric_value.to_string();
-                }
-                if let Some(mem_virtual_usage_metric) =
-                    metrics.find(|y| y.name == "scaph_process_memory_virtual_bytes")
-                {
-                    res.memory_virtual_usage = mem_virtual_usage_metric.metric_value.to_string();
-                }
-                if let Some(disk_write_metric) =
-                    metrics.find(|y| y.name == "scaph_process_disk_write_bytes")
-                {
-                    res.disk_usage_write = disk_write_metric.metric_value.to_string();
-                }
-                if let Some(disk_read_metric) =
-                    metrics.find(|y| y.name == "scaph_process_disk_read_bytes")
-                {
-                    res.disk_usage_read = disk_read_metric.metric_value.to_string();
-                }
-                c.resources_usage = Some(res);
-            }
-        }
+        // if self.monitor_resources {
+        //     for c in top_consumers.iter_mut() {
+        //         let mut res = ResourcesUsage {
+        //             cpu_usage: String::from("0"),
+        //             cpu_usage_unit: String::from("%"),
+        //             disk_usage_read: String::from("0"),
+        //             disk_usage_read_unit: String::from("Bytes"),
+        //             disk_usage_write: String::from("0"),
+        //             disk_usage_write_unit: String::from("Bytes"),
+        //             memory_usage: String::from("0"),
+        //             memory_usage_unit: String::from("Bytes"),
+        //             memory_virtual_usage: String::from("0"),
+        //             memory_virtual_usage_unit: String::from("Bytes"),
+        //         };
+        //         let mut metrics = metrics.iter().filter(|x| {
+        //             x.name.starts_with("scaph_process_")
+        //                 && x.attributes.get("pid").unwrap() == &c.pid.to_string()
+        //         });
+        //         if let Some(cpu_usage_metric) =
+        //             metrics.find(|y| y.name == "scaph_process_cpu_usage_percentage")
+        //         {
+        //             res.cpu_usage = cpu_usage_metric.metric_value.to_string();
+        //         }
+        //         if let Some(mem_usage_metric) =
+        //             metrics.find(|y| y.name == "scaph_process_memory_bytes")
+        //         {
+        //             res.memory_usage = mem_usage_metric.metric_value.to_string();
+        //         }
+        //         if let Some(mem_virtual_usage_metric) =
+        //             metrics.find(|y| y.name == "scaph_process_memory_virtual_bytes")
+        //         {
+        //             res.memory_virtual_usage = mem_virtual_usage_metric.metric_value.to_string();
+        //         }
+        //         if let Some(disk_write_metric) =
+        //             metrics.find(|y| y.name == "scaph_process_disk_write_bytes")
+        //         {
+        //             res.disk_usage_write = disk_write_metric.metric_value.to_string();
+        //         }
+        //         if let Some(disk_read_metric) =
+        //             metrics.find(|y| y.name == "scaph_process_disk_read_bytes")
+        //         {
+        //             res.disk_usage_read = disk_read_metric.metric_value.to_string();
+        //         }
+        //         c.resources_usage = Some(res);
+        //     }
+        // }
 
         let all_sockets = self
             .metric_generator
@@ -506,7 +506,7 @@ impl JsonExporter {
             Some(host) => {
                 let report = Report {
                     host,
-                    consumers: top_consumers,
+                    consumers: vec![],
                     sockets: all_sockets,
                 };
 

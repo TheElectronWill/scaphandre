@@ -987,11 +987,11 @@ impl MetricGenerator {
 
     /// Generate all metrics provided by Scaphandre agent.
     fn gen_all_metrics(&mut self) {
-        info!(
-            "{}: Get self metrics",
-            Utc::now().format("%Y-%m-%dT%H:%M:%S")
-        );
-        self.gen_self_metrics();
+        // info!(
+        //     "{}: Get self metrics",
+        //     Utc::now().format("%Y-%m-%dT%H:%M:%S")
+        // );
+        // self.gen_self_metrics();
         info!(
             "{}: Get host metrics",
             Utc::now().format("%Y-%m-%dT%H:%M:%S")
@@ -1006,13 +1006,13 @@ impl MetricGenerator {
             "{}: Get system metrics",
             Utc::now().format("%Y-%m-%dT%H:%M:%S")
         );
-        self.gen_system_metrics();
-        info!(
-            "{}: Get process metrics",
-            Utc::now().format("%Y-%m-%dT%H:%M:%S")
-        );
-        self.gen_process_metrics();
-        trace!("self_metrics: {:#?}", self.data);
+        // self.gen_system_metrics();
+        // info!(
+        //     "{}: Get process metrics",
+        //     Utc::now().format("%Y-%m-%dT%H:%M:%S")
+        // );
+        // self.gen_process_metrics();
+        // trace!("self_metrics: {:#?}", self.data);
     }
 
     pub fn pop_metrics(&mut self) -> Vec<Metric> {
