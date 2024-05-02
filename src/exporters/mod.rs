@@ -6,8 +6,6 @@
 pub mod json;
 #[cfg(feature = "prometheus")]
 pub mod prometheus;
-#[cfg(feature = "prometheuspush")]
-pub mod prometheuspush;
 #[cfg(target_os = "linux")]
 pub mod qemu;
 #[cfg(feature = "riemann")]
@@ -25,15 +23,6 @@ use std::collections::HashMap;
 use std::fmt;
 use std::time::Duration;
 use utils::get_scaphandre_version;
-#[cfg(feature = "containers")]
-use {
-    docker_sync::{container::Container, Docker},
-    k8s_sync::kubernetes::Kubernetes,
-    k8s_sync::Pod,
-    ordered_float::*,
-    regex::Regex,
-    utils::{get_docker_client, get_kubernetes_client},
-};
 
 /// General metric definition.
 #[derive(Debug)]
@@ -128,36 +117,6 @@ pub struct MetricGenerator {
     /// Tells MetricGenerator if it has to watch for qemu virtual machines.
     #[cfg(target_os = "linux")]
     qemu: bool,
-    /// Tells MetricGenerator if it has to watch for containers.
-    #[cfg(feature = "containers")]
-    watch_containers: bool,
-    ///
-    #[cfg(feature = "containers")]
-    containers_last_check: String,
-    /// `containers` contains the containers descriptions when --containers is true
-    #[cfg(feature = "containers")]
-    containers: Vec<Container>,
-    /// docker_version contains the version number of local docker daemon
-    #[cfg(feature = "containers")]
-    docker_version: String,
-    /// docker_client holds the opened docker socket
-    #[cfg(feature = "containers")]
-    docker_client: Option<Docker>,
-    /// watch Docker
-    #[cfg(feature = "containers")]
-    watch_docker: bool,
-    /// watch Kubernetes
-    #[cfg(feature = "containers")]
-    watch_kubernetes: bool,
-    /// kubernetes socket
-    #[cfg(feature = "containers")]
-    kubernetes_client: Option<Kubernetes>,
-    /// Kubernetes pods
-    #[cfg(feature = "containers")]
-    pods: Vec<Pod>,
-    ///
-    #[cfg(feature = "containers")]
-    pods_last_check: String,
 }
 
 /// This is not mandatory to use MetricGenerator methods. Exporter can use dedicated
@@ -175,49 +134,16 @@ impl MetricGenerator {
         let data = Vec::new();
         #[cfg(feature = "containers")]
         {
-            let containers = vec![];
-            let pods = vec![];
             let docker_version = String::from("");
-            let mut docker_client = None;
-            let mut kubernetes_client = None;
-            let mut container_runtime = false;
             if _watch_containers {
-                match get_docker_client() {
-                    Ok(docker) => {
-                        docker_client = Some(docker);
-                        container_runtime = true;
-                    }
-                    Err(err) => {
-                        info!("Couldn't connect to docker socket. Error: {}", err);
-                    }
-                }
-                if let Ok(kubernetes) = get_kubernetes_client() {
-                    kubernetes_client = Some(kubernetes);
-                    container_runtime = true;
-                } else {
-                    info!("Couldn't connect to kubernetes API.");
-                }
-                if !container_runtime {
-                    warn!("--containers was used but scaphandre couldn't connect to any container runtime.");
-                }
+                todo!("removed");
             }
             MetricGenerator {
                 data,
                 topology,
                 hostname,
-                containers,
                 #[cfg(target_os = "linux")]
                 qemu: _qemu,
-                containers_last_check: String::from(""),
-                docker_version,
-                docker_client,
-                watch_containers: _watch_containers,
-                watch_docker: true,
-                kubernetes_client,
-                watch_kubernetes: true,
-                pods,
-                pods_last_check: String::from(""),
-                //kubernetes_version,
             }
         }
         #[cfg(not(feature = "containers"))]
@@ -233,45 +159,9 @@ impl MetricGenerator {
     #[cfg(feature = "containers")]
     pub fn get_processes_filtered_by_container_name(
         &self,
-        container_regex: &Regex,
+        container_regex: &regex::Regex,
     ) -> Vec<(IProcess, f64)> {
-        let mut consumers: Vec<(IProcess, OrderedFloat<f64>)> = vec![];
-        for p in &self.topology.proc_tracker.procs {
-            if p.len() > 1 {
-                let diff = self.topology.proc_tracker.get_cpu_usage_percentage(
-                    p.first().unwrap().process.pid as _,
-                    self.topology.proc_tracker.nb_cores,
-                );
-                let p_record = p.last().unwrap();
-                let container_description = self
-                    .topology
-                    .proc_tracker
-                    .get_process_container_description(
-                        p_record.process.pid,
-                        &self.containers,
-                        self.docker_version.clone(),
-                        &self.pods,
-                    );
-                if let Some(name) = container_description.get("container_names") {
-                    if container_regex.is_match(name) {
-                        consumers.push((p_record.process.clone(), OrderedFloat(diff as f64)));
-                        consumers.sort_by(|x, y| y.1.cmp(&x.1));
-                    }
-                }
-                //if container_regex.is_match(process_exe.to_str().unwrap_or_default()) {
-                //    consumers.push((p_record.process.clone(), OrderedFloat(diff as f64)));
-                //    consumers.sort_by(|x, y| y.1.cmp(&x.1));
-                //} else if container_regex.is_match(&process_cmdline.concat()) {
-                //    consumers.push((p_record.process.clone(), OrderedFloat(diff as f64)));
-                //    consumers.sort_by(|x, y| y.1.cmp(&x.1));
-                //}
-            }
-        }
-        let mut result: Vec<(IProcess, f64)> = vec![];
-        for (p, f) in consumers {
-            result.push((p, f.into_inner()));
-        }
-        result
+        panic!("removed")
     }
 
     /// Generate all scaphandre internal metrics.
@@ -834,17 +724,7 @@ impl MetricGenerator {
     /// operation is successful.
     #[cfg(feature = "containers")]
     fn gen_docker_containers_basic_metadata(&mut self) {
-        if self.watch_docker && self.docker_client.is_some() {
-            if let Some(docker) = self.docker_client.as_mut() {
-                if let Ok(containers_result) = docker.get_containers(false) {
-                    self.containers = containers_result;
-                    self.containers_last_check =
-                        current_system_time_since_epoch().as_secs().to_string();
-                }
-            } else {
-                debug!("Docker socket is None.");
-            }
-        }
+        panic!("removed")
     }
 
     /// If *self.watch_kubernetes* is true,
@@ -853,75 +733,12 @@ impl MetricGenerator {
     /// Stores the result as *self.pods* and updates *self.pods_last_check* if the operation is successfull.
     #[cfg(feature = "containers")]
     fn gen_kubernetes_pods_basic_metadata(&mut self) {
-        if self.watch_kubernetes {
-            if let Some(kubernetes) = self.kubernetes_client.as_mut() {
-                if let Ok(pods_result) = kubernetes.list_pods("".to_string()) {
-                    self.pods = pods_result;
-                    debug!("Found {} pods", &self.pods.len());
-                } else {
-                    debug!("Failed getting pods list, despite client seems ok.");
-                }
-            } else {
-                debug!("Kubernetes socket is not some.");
-            }
-            self.pods_last_check = current_system_time_since_epoch().as_secs().to_string();
-        }
+        panic!("removed")
     }
 
     /// Generate process metrics.
     fn gen_process_metrics(&mut self) {
         trace!("In gen_process_metrics.");
-        #[cfg(feature = "containers")]
-        if self.watch_containers {
-            let now = current_system_time_since_epoch().as_secs().to_string();
-            if self.watch_docker && self.docker_client.is_some() {
-                let last_check = self.containers_last_check.clone();
-                if last_check.is_empty() {
-                    match self.docker_client.as_mut().unwrap().get_version() {
-                        Ok(version_response) => {
-                            self.docker_version = String::from(version_response.Version.as_str());
-                            self.gen_docker_containers_basic_metadata();
-                        }
-                        Err(error) => {
-                            info!("Couldn't query the docker socket: {}", error);
-                            self.watch_docker = false;
-                        }
-                    }
-                } else {
-                    match self
-                        .docker_client
-                        .as_mut()
-                        .unwrap()
-                        .get_events(Some(last_check), Some(now.clone()))
-                    {
-                        Ok(events) => {
-                            if !events.is_empty() {
-                                self.gen_docker_containers_basic_metadata();
-                            }
-                        }
-                        Err(err) => debug!("couldn't get docker events - {:?} - {}", err, err),
-                    }
-                }
-                self.containers_last_check =
-                    current_system_time_since_epoch().as_secs().to_string();
-            }
-            if self.watch_kubernetes && self.kubernetes_client.is_some() {
-                if self.pods_last_check.is_empty() {
-                    self.gen_kubernetes_pods_basic_metadata();
-                    debug!("First check done on pods.");
-                }
-                let last_check = self.pods_last_check.clone();
-                if (now.parse::<i32>().unwrap() - last_check.parse::<i32>().unwrap()) > 20 {
-                    debug!(
-                        "Just refreshed pod list ! last: {} now: {}, diff: {}",
-                        last_check,
-                        now,
-                        (now.parse::<i32>().unwrap() - last_check.parse::<i32>().unwrap())
-                    );
-                    self.gen_kubernetes_pods_basic_metadata();
-                }
-            }
-        }
         debug!("Before loop.");
 
         for pid in self.topology.proc_tracker.get_alive_pids() {
@@ -930,26 +747,6 @@ impl MetricGenerator {
 
             let mut attributes = HashMap::new();
             debug!("Working on {}: {}", pid, exe);
-
-            #[cfg(feature = "containers")]
-            if self.watch_containers && (!self.containers.is_empty() || !self.pods.is_empty()) {
-                let container_data = self
-                    .topology
-                    .proc_tracker
-                    .get_process_container_description(
-                        pid,
-                        &self.containers,
-                        self.docker_version.clone(),
-                        &self.pods,
-                        //self.kubernetes_version.clone(),
-                    );
-
-                if !container_data.is_empty() {
-                    for (k, v) in container_data.iter() {
-                        attributes.insert(String::from(k), String::from(v));
-                    }
-                }
-            }
 
             attributes.insert("pid".to_string(), pid.to_string());
 

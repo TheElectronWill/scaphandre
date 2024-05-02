@@ -7,7 +7,7 @@ use std::{
     io::{BufWriter, Write},
     path::{Path, PathBuf},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 /// An Exporter that writes power consumption data of the host
@@ -42,13 +42,8 @@ pub struct ExporterArgs {
     pub timeout: Option<i64>,
 
     /// Interval between two measurements, in seconds
-    #[arg(short, long, value_name = "SECONDS", default_value_t = 2)]
-    pub step: u64,
-
-    /// Additional step duration in _nano_ seconds.
-    /// This is added to `step` to get the final duration.
-    #[arg(long, value_name = "NANOSECS", default_value_t = 0)]
-    pub step_nano: u32,
+    #[arg(short, long, value_parser = humantime_serde::re::humantime::parse_duration)]
+    pub step: Duration,
 
     /// Maximum number of processes to watch
     #[arg(long, default_value_t = 10)]
@@ -150,7 +145,7 @@ struct Host {
 #[derive(Serialize, Deserialize)]
 struct Report {
     host: Host,
-    consumers: Vec<Consumer>,
+    // consumers: Vec<Consumer>,
     sockets: Vec<Socket>,
 }
 
@@ -190,7 +185,7 @@ impl JsonExporter {
             MetricGenerator::new(topo, utils::get_hostname(), false, args.containers);
 
         // Extract the parameters we need to run the exporter
-        let time_step = Duration::new(args.step, args.step_nano);
+        let time_step = args.step;
         let time_limit;
         if let Some(t) = args.timeout {
             time_limit = Some(Duration::from_secs(t.unsigned_abs()))
@@ -502,17 +497,35 @@ impl JsonExporter {
             })
             .collect::<Vec<_>>();
 
+        const MEASUREMENTS_FLUSH_INTERVAL: Duration = Duration::from_secs(10);
+        static mut LAST_TIMESTAMP: Option<SystemTime> = None;
+
         match host_report {
             Some(host) => {
                 let report = Report {
                     host,
-                    consumers: vec![],
+                    // consumers: vec![],
                     sockets: all_sockets,
                 };
 
                 // Serialize the report to json
                 serde_json::to_writer(&mut self.out_writer, &report)
                     .expect("report should be serializable to JSON");
+                write!(self.out_writer, "\n").expect("failed to write newline");
+
+                // Flush every 10 sec
+                let timestamp = SystemTime::now();
+                if let Some(previous_timestamp) = unsafe { LAST_TIMESTAMP } {
+                    let time_since_last_flush = timestamp
+                        .duration_since(previous_timestamp)
+                        .unwrap_or(Duration::ZERO);
+                    if time_since_last_flush > MEASUREMENTS_FLUSH_INTERVAL {
+                        unsafe { LAST_TIMESTAMP = Some(timestamp) };
+                        self.out_writer.flush().expect("flush failed");
+                    }
+                } else {
+                    unsafe { LAST_TIMESTAMP = Some(timestamp) };
+                }
             }
             None => {
                 info!("No data yet, didn't write report.");

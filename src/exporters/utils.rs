@@ -4,11 +4,6 @@
 use clap::crate_version;
 use std::collections::HashMap;
 use std::fmt::Write;
-#[cfg(feature = "containers")]
-use {
-    docker_sync::Docker,
-    k8s_sync::{errors::KubernetesError, kubernetes::Kubernetes},
-};
 
 /// Default ipv4/ipv6 address to expose the service is any
 pub const DEFAULT_IP_ADDRESS: &str = "::";
@@ -122,32 +117,6 @@ mod tests {
     fn test_filter_qemu_cmdline_ko_empty_guest02() {
         let cmdline = "qemu-system-x86_64,file=/var/lib/libvirt/qemu/domain-1-fedora33/master-key.aes-object-Sguest=";
         assert_eq!(filter_qemu_cmdline(cmdline), None);
-    }
-}
-
-#[cfg(feature = "containers")]
-pub fn get_docker_client() -> Result<Docker, std::io::Error> {
-    let docker = match Docker::connect() {
-        Ok(docker) => docker,
-        Err(err) => return Err(err),
-    };
-    Ok(docker)
-}
-
-#[cfg(feature = "containers")]
-pub fn get_kubernetes_client() -> Result<Kubernetes, KubernetesError> {
-    match Kubernetes::connect(
-        Some(String::from("/root/.kube/config")),
-        None,
-        None,
-        None,
-        true,
-    ) {
-        Ok(kubernetes) => Ok(kubernetes),
-        Err(err) => {
-            eprintln!("Got Kubernetes error: {err} | {err:?}");
-            Err(err)
-        }
     }
 }
 
